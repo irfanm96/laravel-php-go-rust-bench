@@ -67,7 +67,7 @@ One run per setup, December 2026. What a user far away would see, not raw framew
 The full results page, with charts and every latency: **https://irfanm96.github.io/laravel-php-go-rust-bench/results.html** (raw numbers in
 [`docs/results.json`](docs/results.json)).
 
-- **Server:** 2 vCPU, 2 GB RAM (an AWS burstable instance in us-east-1), Ubuntu 26.04. MySQL 8.4 on the same box,
+- **Server:** AWS t3.small: 2 vCPU, 2 GB RAM, burstable, in us-east-1, Ubuntu 26.04. MySQL 8.4 on the same box,
   which was also running another, lightly used app.
 - **Stack:** PHP 8.5 with PHP-FPM (5 workers, the default of the tool used to deploy it); Go 1.27 and Rust 1.99
   binaries behind nginx. HTTPS through Cloudflare.

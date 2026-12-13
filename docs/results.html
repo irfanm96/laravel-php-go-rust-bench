@@ -155,7 +155,7 @@ footer a { color: inherit; }
     <h2>Setup</h2>
     <p class="sub">What a user far from the server would see, not each framework's raw speed.</p>
     <div class="facts">
-      <div class="fact"><b>Server</b><span>2 vCPU, 2 GB RAM, AWS us-east-1 (burstable), Ubuntu 26.04</span></div>
+      <div class="fact"><b>Server</b><span>AWS t3.small (2 vCPU, 2 GB RAM, burstable), us-east-1, Ubuntu 26.04</span></div>
       <div class="fact"><b>Database</b><span>MySQL 8.4 on the same server, 512 MB buffer pool; 1M orders, 4M order items</span></div>
       <div class="fact"><b>Serving</b><span>Nginx; PHP-FPM with 5 workers; Go and Rust binaries behind Nginx; HTTPS via Cloudflare</span></div>
       <div class="fact"><b>Load</b><span>One app at a time, from a laptop in Sri Lanka (~300 ms round trip), 32 clients, 15 s warm-up</span></div>
