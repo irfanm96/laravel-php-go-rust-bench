@@ -64,6 +64,9 @@ benchmarks.
 
 One run per setup, December 2026. What a user far away would see, not raw framework speed.
 
+The full results page, with charts and every latency: [`docs/results.html`](docs/results.html) (raw numbers in
+[`docs/results.json`](docs/results.json)).
+
 - **Server:** 2 vCPU, 2 GB RAM (an AWS burstable instance in us-east-1), Ubuntu 26.04. MySQL 8.4 on the same box,
   which was also running another, lightly used app.
 - **Stack:** PHP 8.5 with PHP-FPM (5 workers, the default of the tool used to deploy it); Go 1.27 and Rust 1.99
