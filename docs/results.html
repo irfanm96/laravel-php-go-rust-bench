@@ -117,7 +117,8 @@ footer a { color: inherit; }
   <div class="eyebrow">Benchmark · 2026-12-13</div>
   <h1>The same Laravel app on PHP, Go and Rust</h1>
   <p class="lede">One shop app built three times, sharing one React + Inertia frontend and one MySQL database with a million orders,
-  load tested one at a time on a 2 vCPU / 2 GB server over the internet.</p>
+  load tested one at a time on a 2 vCPU / 2 GB server over the internet.
+  The same test on a 1 vCPU / 4 GB Graviton4 m8g.medium: <a href="results-m8g-medium.html">results-m8g-medium.html</a>.</p>
 
   <div class="tiles"><div class="tile"><div class="tile-k"><span class="sw s-php"></span>PHP</div><div class="tile-v">1.00<span>×</span></div><div class="tile-w">Fastest in 1 of 10 scenarios</div><div class="tile-s">Laravel 13 · PHP 8.5 · PHP-FPM</div></div><div class="tile win w-go"><div class="tile-k"><span class="sw s-go"></span>Go<span class="badge">Fastest overall</span></div><div class="tile-v">1.06<span>×</span></div><div class="tile-w">Fastest in 5 of 10 scenarios</div><div class="tile-s">Laravel for Go 0.3 · Go 1.27</div></div><div class="tile"><div class="tile-k"><span class="sw s-rust"></span>Rust</div><div class="tile-v">1.04<span>×</span></div><div class="tile-w">Fastest in 4 of 10 scenarios</div><div class="tile-s">Laravel for Rust 0.3 · Rust 1.99</div></div></div>
   <div class="tiles-note">Overall throughput relative to PHP: geometric mean of requests per second over the 10 scenarios. Higher is faster.

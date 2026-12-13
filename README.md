@@ -111,6 +111,39 @@ What it shows:
 - **Differences of a few percent are noise here.** Rust's dips in `order_html` and `customer` came with latency spikes
   in the middle of its run (the server was shared); in the 128 MB run it led those scenarios.
 
+### The same test on a 1 vCPU / 4 GB Graviton4 server
+
+Full page: **https://irfanm96.github.io/laravel-php-go-rust-bench/results-m8g-medium.html** (raw numbers in
+[`docs/results-m8g-medium.json`](docs/results-m8g-medium.json)).
+
+- **Server:** AWS m8g.medium: 1 vCPU (Graviton4, arm64), 4 GB RAM, not burstable, in us-east-1, Ubuntu 26.04, running
+  only these three apps. MySQL 8.4 on the same box with default settings. Set up and deployed with Stackhound.
+- **Load:** the same as above, from the same laptop.
+
+Overall throughput relative to PHP: **Go 1.06×, Rust 1.07×**. Requests per second, next to the t3.small run with the same
+(default) MySQL settings:
+
+| Scenario | PHP t3.small | PHP m8g | Go t3.small | Go m8g | Rust t3.small | Rust m8g |
+|---|---|---|---|---|---|---|
+| up | 97.0 | 101.4 | 100.6 | 106.0 | 101.6 | 103.7 |
+| dashboard | 22.6 | 32.3 | 24.8 | 36.1 | 25.2 | 36.2 |
+| products | 20.5 | 29.2 | 21.7 | 31.4 | 22.4 | 33.3 |
+| search | 93.0 | 96.8 | 99.5 | 104.6 | 97.1 | 98.1 |
+| order | 97.0 | 100.0 | 100.2 | 105.5 | 98.8 | 95.1 |
+| order_html | 84.2 | 100.2 | 101.1 | 105.5 | 102.1 | 105.4 |
+| sales | 5.9 | 7.7 | 5.2 | 6.7 | 6.1 | 8.0 |
+| customer | 85.1 | 99.1 | 98.7 | 107.7 | 100.3 | 105.2 |
+| create_order | 83.1 | 96.8 | 90.4 | 102.0 | 101.7 | 100.8 |
+| mixed | 39.6 | 49.4 | 43.4 | 61.0 | 46.5 | 62.4 |
+
+All three apps returned identical data. The 256 failed requests (0.4%) were all "no such host" during Go's run: the
+laptop's DNS lookup failed for Go's newly created address, so they never reached the server.
+
+- **One Graviton4 core beat two burstable t3 cores on the heavy pages.** `dashboard`, `products` and `sales` served
+  30–50% more requests per second, in all three languages alike.
+- **The fast scenarios didn't move:** they were already at the ~100 req/s set by the round trip.
+- **PHP's worker pool shows most in `mixed`:** a median of 596 ms against about 330 ms for Go and Rust.
+
 To compare the frameworks themselves, run `lbench` on the server, or next to it, against each app's local port.
 
 ## Deploying
