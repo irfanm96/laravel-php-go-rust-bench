@@ -1,0 +1,8 @@
+node_modules/
+public/build/
+/results/
+/cli/results/
+/cli/lbench
+/cli/dist/
+.env
+.DS_Store

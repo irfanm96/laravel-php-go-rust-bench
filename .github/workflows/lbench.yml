@@ -1,0 +1,36 @@
+# Builds the lbench load tester for every platform. Push a tag `lbench-v*` to publish the binaries as a release
+# (or run it by hand from the Actions tab and download the artifact).
+name: lbench
+
+on:
+  push:
+    tags: ['lbench-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26'
+      - name: Build
+        working-directory: cli
+        run: |
+          mkdir -p dist
+          for target in darwin/arm64 darwin/amd64 linux/amd64 linux/arm64 windows/amd64; do
+            os=${target%/*}; arch=${target#*/}; ext=; [ "$os" = windows ] && ext=.exe
+            CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags='-s -w' -o "dist/lbench-$os-$arch$ext" .
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lbench
+          path: cli/dist/*
+      - if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" cli/dist/* --title "$GITHUB_REF_NAME" --notes "lbench binaries"
