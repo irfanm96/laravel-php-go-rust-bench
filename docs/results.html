@@ -110,7 +110,7 @@ footer a { color: inherit; }
   <div class="eyebrow">Benchmark · 2026-12-13</div>
   <h1>The same Laravel app on PHP, Go and Rust</h1>
   <p class="lede">One shop app built three times, sharing one React + Inertia frontend and one MySQL database with a million orders,
-  load tested on a 2 vCPU / 2 GB server over the internet.</p>
+  load tested one at a time on a 2 vCPU / 2 GB server over the internet.</p>
 
   <div class="tiles"><div class="tile"><div class="tile-k"><span class="sw s-php"></span>PHP</div><div class="tile-v">1.00<span>×</span></div><div class="tile-s">Laravel 13 · PHP 8.5 · PHP-FPM</div></div><div class="tile"><div class="tile-k"><span class="sw s-go"></span>Go</div><div class="tile-v">1.06<span>×</span></div><div class="tile-s">Laravel for Go 0.3 · Go 1.27</div></div><div class="tile"><div class="tile-k"><span class="sw s-rust"></span>Rust</div><div class="tile-v">1.04<span>×</span></div><div class="tile-s">Laravel for Rust 0.3 · Rust 1.99</div></div></div>
   <div class="tiles-note">Overall throughput relative to PHP: geometric mean of requests per second over the 10 scenarios. Higher is faster.</div>
@@ -158,12 +158,13 @@ footer a { color: inherit; }
       <div class="fact"><b>Server</b><span>2 vCPU, 2 GB RAM, AWS us-east-1 (burstable), Ubuntu 26.04</span></div>
       <div class="fact"><b>Database</b><span>MySQL 8.4 on the same server, 512 MB buffer pool; 1M orders, 4M order items</span></div>
       <div class="fact"><b>Serving</b><span>Nginx; PHP-FPM with 5 workers; Go and Rust binaries behind Nginx; HTTPS via Cloudflare</span></div>
-      <div class="fact"><b>Load</b><span>A laptop in Sri Lanka (~300 ms round trip), 32 clients, 15 s warm-up</span></div>
+      <div class="fact"><b>Load</b><span>One app at a time, from a laptop in Sri Lanka (~300 ms round trip), 32 clients, 15 s warm-up</span></div>
     </div>
   </section>
 
   <section class="notes">
     <h2>How to read this</h2>
+    <p><b>One app at a time.</b> The apps were load tested one after another, never at the same time, so each had the server and the database to itself.</p>
     <p><b>The data is reset before every app.</b> A snapshot is restored into the live tables, and all three apps are checked to
     return identical data before the load starts.</p>
     <p><b>The server was shared</b> with another, lightly used app, and it's a burstable instance. Differences of a few percent are noise:

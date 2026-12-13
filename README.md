@@ -71,8 +71,8 @@ The full results page, with charts and every latency: **https://irfanm96.github.
   which was also running another, lightly used app.
 - **Stack:** PHP 8.5 with PHP-FPM (5 workers, the default of the tool used to deploy it); Go 1.27 and Rust 1.99
   binaries behind nginx. HTTPS through Cloudflare.
-- **Load:** `lbench` on a laptop in Sri Lanka, about 300 ms round trip; 32 clients, 30 s per scenario, a 15 s warm-up,
-  data restored before each app.
+- **Load:** `lbench` on a laptop in Sri Lanka, about 300 ms round trip. One app at a time, never all three at once:
+  32 clients, 30 s per scenario, a 15 s warm-up, data restored before each app.
 
 Overall throughput relative to PHP (geometric mean over the 10 scenarios):
 
