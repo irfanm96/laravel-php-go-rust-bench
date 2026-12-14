@@ -169,10 +169,49 @@ Overall throughput relative to PHP: **Go 1.06×, Rust 1.08×**. No errors. Reque
 | create_order | 83.1 | 96.8 | 90.6 | 90.4 | 102.0 | 96.0 | 101.7 | 100.8 | 100.0 |
 | mixed | 39.6 | 49.4 | 37.1 | 43.4 | 61.0 | 43.9 | 46.5 | 62.4 | 47.9 |
 
-- **More memory and the same two cores changed nothing.** The heavy pages ran at t3.small speed: each is one MySQL
-  query on one core, and the 1 vCPU Graviton4 core was 30–50% faster at that than either t3.
+- **More memory and the same two vCPUs changed nothing.** The heavy pages ran at t3.small speed: they are limited by
+  CPU, not memory. A t3's 2 vCPUs are two threads of one physical core; the 1 vCPU Graviton4 m8g.medium is a full core.
 - **The fast scenarios stayed at the ~100 req/s set by the round trip.**
 - **PHP's worker pool shows most in `mixed`:** a median of 791 ms against about 370–390 ms for Go and Rust.
+
+### The same test on a 4 vCPU / 16 GB t3.xlarge
+
+Full page: **https://irfanm96.github.io/laravel-php-go-rust-bench/results-t3-xlarge.html** (raw numbers in
+[`docs/results-t3-xlarge.json`](docs/results-t3-xlarge.json)).
+
+- **Server:** AWS t3.xlarge: 4 vCPU (Intel, x86_64), 16 GB RAM, burstable, in us-east-1, Ubuntu 26.04, running only these
+  three apps. MySQL 8.4 on the same box with default settings.
+- **Load:** the same as above, from the same laptop.
+
+Overall throughput relative to PHP: **Go 1.08×, Rust 1.10×**. No errors.
+
+| Scenario | PHP | Go | Rust |
+|---|---|---|---|
+| up | 99.7 | 101.3 | 101.3 |
+| dashboard | 43.1 | 46.2 | 40.3 |
+| products | 34.7 | 36.3 | 30.3 |
+| search | 84.5 | 99.1 | 96.4 |
+| order | 78.3 | 101.2 | 98.6 |
+| order_html | 84.1 | 95.3 | 101.2 |
+| sales | 9.1 | 8.7 | 10.3 |
+| customer | 96.8 | 93.9 | 98.5 |
+| create_order | 84.7 | 91.8 | 100.5 |
+| mixed | 63.2 | 67.5 | 82.0 |
+
+The heavy pages on all four servers (requests per second, PHP / Go / Rust):
+
+| Server | dashboard | products | sales |
+|---|---|---|---|
+| t3.small (2 vCPU, 2 GB) | 22.6 / 24.8 / 25.2 | 20.5 / 21.7 / 22.4 | 5.9 / 5.2 / 6.1 |
+| t3.large (2 vCPU, 8 GB) | 23.2 / 24.3 / 25.1 | 19.5 / 22.3 / 22.1 | 5.4 / 4.9 / 5.8 |
+| m8g.medium (1 vCPU Graviton4, 4 GB) | 32.3 / 36.1 / 36.2 | 29.2 / 31.4 / 33.3 | 7.7 / 6.7 / 8.0 |
+| t3.xlarge (4 vCPU, 16 GB) | 43.1 / 46.2 / 40.3 | 34.7 / 36.3 / 30.3 | 9.1 / 8.7 / 10.3 |
+
+- **CPU cores set the heavy pages, for every language alike.** With 32 clients MySQL runs many of these queries at once,
+  so 4 vCPUs served 40–90% more of them per second than 2. Memory made no difference.
+- **The language still barely matters:** 8–10% overall, and the order changes from page to page.
+- **PHP's worker pool shows in `order` (78 req/s against about 100) and `mixed`** (a median of 466 ms against about
+  325–335 ms for Go and Rust).
 
 To compare the frameworks themselves, run `lbench` on the server, or next to it, against each app's local port.
 

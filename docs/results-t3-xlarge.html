@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laravel on PHP, Go and Rust: benchmark results (t3.xlarge)</title>
+<meta name="description" content="The same Laravel app on PHP, Go and Rust, load tested on a 4 vCPU / 16 GB t3.xlarge server.">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f6f4; --surface-1: #ffffff; --border: #e4e4e0; --grid: #ececea;
+  --text-primary: #191919; --text-secondary: #666666; --text-tertiary: #8a8a86;
+  --accent-bg: #eef4fd; --accent-border: #cfe0f8;
+  --s-php: #257de0; --s-go: #f47230; --s-rust: #00b894;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --bg: #111111; --surface-1: #191919; --border: #2c2c2c; --grid: #262626;
+    --text-primary: #efefef; --text-secondary: #9c9c9c; --text-tertiary: #7a7a7a;
+    --accent-bg: #16202e; --accent-border: #22344d;
+    --s-php: #338ced; --s-go: #e76624; --s-rust: #00a888;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111111; --surface-1: #191919; --border: #2c2c2c; --grid: #262626;
+  --text-primary: #efefef; --text-secondary: #9c9c9c; --text-tertiary: #7a7a7a;
+  --accent-bg: #16202e; --accent-border: #22344d;
+  --s-php: #338ced; --s-go: #e76624; --s-rust: #00a888;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text-primary);
+  font: 15px/1.55 ui-sans-serif, -apple-system, "Segoe UI", Inter, Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 56px 24px 80px; }
+.eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-tertiary); font-weight: 600; }
+h1 { font-size: clamp(28px, 4.2vw, 44px); line-height: 1.1; letter-spacing: -.02em; margin: 10px 0 14px; font-weight: 700; }
+.lede { font-size: 18px; color: var(--text-secondary); max-width: 720px; margin: 0; }
+h2 { font-size: 20px; letter-spacing: -.01em; margin: 0 0 4px; }
+.sub { color: var(--text-secondary); margin: 0 0 20px; font-size: 14px; }
+section { margin-top: 48px; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px; padding: 24px; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 32px; }
+.tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px; padding: 20px 22px; }
+.tile-k { font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.tile-v { font-size: 44px; font-weight: 700; letter-spacing: -.03em; line-height: 1.1; margin: 8px 0 4px; font-variant-numeric: tabular-nums; }
+.tile-v span { font-size: 24px; color: var(--text-secondary); margin-left: 2px; }
+.tile-s { color: var(--text-secondary); font-size: 13px; }
+.tile-w { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+.tile.win { border-width: 2px; padding: 19px 21px; box-shadow: 0 8px 28px rgba(0,0,0,.08); }
+.tile.w-php { border-color: var(--s-php); } .tile.w-go { border-color: var(--s-go); } .tile.w-rust { border-color: var(--s-rust); }
+.badge { margin-left: auto; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+  color: var(--text-primary); background: var(--bg); border: 1px solid var(--border); border-radius: 999px; padding: 2px 9px; }
+.val.win { fill: var(--text-primary); font-weight: 700; }
+.win-tag { fill: var(--text-tertiary); font-weight: 600; font-size: 10px; text-transform: uppercase; letter-spacing: .05em; }
+.tiles-note { color: var(--text-tertiary); font-size: 13px; margin-top: 10px; }
+.verdict { background: var(--accent-bg); border: 1px solid var(--accent-border); border-radius: 14px; padding: 22px 24px; }
+.verdict h2 { margin-bottom: 10px; }
+.verdict p { margin: 0 0 10px; }
+.verdict ul { margin: 0; padding-left: 20px; }
+.verdict li { margin: 6px 0; }
+.facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.fact { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+.fact b { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-tertiary); margin-bottom: 4px; }
+.fact span { font-size: 14px; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.s-php { fill: var(--s-php); background: var(--s-php); }
+.s-go { fill: var(--s-go); background: var(--s-go); }
+.s-rust { fill: var(--s-rust); background: var(--s-rust); }
+.legend { display: flex; gap: 18px; font-size: 13px; color: var(--text-secondary); margin-bottom: 8px; }
+.lg { display: inline-flex; align-items: center; gap: 6px; }
+.row { display: grid; grid-template-columns: 230px 1fr; gap: 16px; align-items: center; padding: 10px 0; border-top: 1px solid var(--grid); }
+.row:first-of-type { border-top: 0; }
+.rt { font-weight: 600; font-size: 14px; }
+.rd { color: var(--text-secondary); font-size: 12.5px; line-height: 1.4; }
+svg { width: 100%; height: auto; display: block; overflow: visible; }
+.grid { stroke: var(--grid); stroke-width: 1; }
+.hit { fill: transparent; }
+.val { fill: var(--text-secondary); font-size: 11px; font-variant-numeric: tabular-nums; }
+.bar { cursor: default; outline: none; }
+.bar:hover path, .bar:focus path { filter: brightness(1.08); }
+.bar:hover .val, .bar:focus .val { fill: var(--text-primary); font-weight: 600; }
+.axis { display: grid; grid-template-columns: 230px 1fr; gap: 16px; }
+.ticks { position: relative; height: 18px; font-size: 11px; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+.ticks span { position: absolute; transform: translateX(-50%); }
+.axis-label { text-align: right; font-size: 12px; color: var(--text-tertiary); margin-top: 2px; }
+.tables { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+caption { text-align: left; font-weight: 600; padding-bottom: 8px; }
+caption .unit { font-weight: 400; color: var(--text-tertiary); }
+th, td { padding: 6px 8px; border-bottom: 1px solid var(--grid); }
+thead th { font-size: 12px; color: var(--text-secondary); font-weight: 600; }
+tbody th { text-align: left; font-weight: 500; }
+.num { text-align: right; white-space: nowrap; }
+thead .num { display: table-cell; }
+thead .sw { margin-right: 6px; vertical-align: -1px; }
+td.best { font-weight: 700; }
+.notes p { margin: 0 0 10px; color: var(--text-secondary); }
+.notes b { color: var(--text-primary); }
+footer { margin-top: 56px; color: var(--text-tertiary); font-size: 13px; }
+footer a { color: inherit; }
+#tip { position: fixed; pointer-events: none; background: var(--surface-1); color: var(--text-primary);
+  border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 12.5px; line-height: 1.5;
+  box-shadow: 0 6px 24px rgba(0,0,0,.12); opacity: 0; transition: opacity .08s; max-width: 300px; z-index: 10; }
+#tip b { display: block; font-size: 13px; }
+#tip .big { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#tip .muted { color: var(--text-secondary); }
+@media (max-width: 760px) {
+  .tiles, .facts, .tables { grid-template-columns: 1fr; }
+  .row, .axis { grid-template-columns: 1fr; gap: 6px; }
+  .axis > div:first-child { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">Benchmark · 2026-12-14</div>
+  <h1>The same Laravel app on PHP, Go and Rust</h1>
+  <p class="lede">One shop app built three times, sharing one React + Inertia frontend and one MySQL database with a million orders,
+  load tested one at a time on a 4 vCPU / 16 GB server (AWS t3.xlarge) over the internet.
+  The same test on a 2 vCPU / 2 GB t3.small: <a href="results.html">results.html</a>; on a 1 vCPU / 4 GB m8g.medium: <a href="results-m8g-medium.html">results-m8g-medium.html</a>;
+  on a 2 vCPU / 8 GB t3.large: <a href="results-t3-large.html">results-t3-large.html</a>.</p>
+
+  <div class="tiles"><div class="tile"><div class="tile-k"><span class="sw s-php"></span>PHP</div><div class="tile-v">1.00<span>×</span></div><div class="tile-w">Fastest in 0 of 10 scenarios</div><div class="tile-s">Laravel 13 · PHP 8.5 · PHP-FPM</div></div><div class="tile"><div class="tile-k"><span class="sw s-go"></span>Go</div><div class="tile-v">1.08<span>×</span></div><div class="tile-w">Fastest in 4 of 10 scenarios</div><div class="tile-s">Laravel for Go 0.3 · Go 1.27</div></div><div class="tile win w-rust"><div class="tile-k"><span class="sw s-rust"></span>Rust<span class="badge">Fastest overall</span></div><div class="tile-v">1.10<span>×</span></div><div class="tile-w">Fastest in 6 of 10 scenarios</div><div class="tile-s">Laravel for Rust 0.3 · Rust 1.99</div></div></div>
+  <div class="tiles-note">Overall throughput relative to PHP: geometric mean of requests per second over the 10 scenarios. Higher is faster.
+  Rust wins overall by 10% over PHP, within the noise of this setup; per scenario, the fastest app is marked in the chart.</div>
+
+  <section class="verdict">
+    <h2>Verdict</h2>
+    <p><b>Same answer again: for a database-backed app used over the internet, the language barely matters.</b>
+    Go was 8% and Rust 10% ahead of PHP overall.</p>
+    <ul>
+      <li><b>The network set the ceiling.</b> Even the health check, which does no work, stopped at about 100 requests/s:
+        32 clients, each waiting about 300 ms for the round trip. All three apps hit that same limit.</li>
+      <li><b>The database set the heavy pages.</b> The dashboard, products and sales pages count or group a million orders on every
+        request. Here they took 0.7–3.3 s and served 40–90% more requests per second than on the 2 vCPU t3.large, in every language:
+        with 32 clients, MySQL runs many of these queries at once, so more cores mean more of them finish per second.
+        The language didn't change that.</li>
+      <li><b>PHP's only real disadvantage was a setting.</b> Its median latencies matched Go and Rust. Its slowest requests grew
+        where all its PHP-FPM workers were busy: here in "Order" (78 against about 100 requests/s) and in the mixed workload,
+        where PHP's median was 466 ms against about 325–335 ms for Go and Rust; Go and Rust serve everything from one process.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Requests per second, by scenario</h2>
+    <p class="sub">Higher is better. Hover or focus a bar for latencies. One shared axis for every scenario.</p>
+    <div class="card">
+      <div class="legend"><span class="lg"><span class="sw s-php"></span>PHP</span><span class="lg"><span class="sw s-go"></span>Go</span><span class="lg"><span class="sw s-rust"></span>Rust</span></div>
+      <div class="row"><div class="rowhead"><div class="rt">Health check</div><div class="rd">GET /up, no database: the network floor</div></div><svg viewBox="0 0 630 64" preserveAspectRatio="xMinYMid meet" role="img" aria-label="Health check: requests per second"><line class="grid" x1="0.0" x2="0.0" y1="0" y2="64"/><line class="grid" x1="93.3" x2="93.3" y1="0" y2="64"/><line class="grid" x1="186.7" x2="186.7" y1="0" y2="64"/><line class="grid" x1="280.0" x2="280.0" y1="0" y2="64"/><line class="grid" x1="373.3" x2="373.3" y1="0" y2="64"/><line class="grid" x1="466.7" x2="466.7" y1="0" y2="64"/><line class="grid" x1="560.0" x2="560.0" y1="0" y2="64"/><g class="bar" data-tip="PHP · Health check|99.7 req/s|p50 308 ms · p95 337 ms · p99 614 ms|2,991 requests, 0 errors" tabindex="0" aria-label="PHP · Health check, 99.7 req/s, p50 308 ms · p95 337 ms · p99 614 ms, 2,991 requests, 0 errors"><rect class="hit" x="0" y="4" width="630" height="18"/><path class="s-php" d="M0,6 h461.2 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-461.2 z"/><text class="val" x="471.2" y="17">99.7</text></g><g class="bar" data-tip="Go · Health check|101.3 req/s|p50 304 ms · p95 338 ms · p99 673 ms|3,038 requests, 0 errors" tabindex="0" aria-label="Go · Health check, 101.3 req/s, p50 304 ms · p95 338 ms · p99 673 ms, 3,038 requests, 0 errors"><rect class="hit" x="0" y="22" width="630" height="18"/><path class="s-go" d="M0,24 h468.5 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-468.5 z"/><text class="val" x="478.5" y="35">101.3</text></g><g class="bar" data-tip="Rust · Health check|101.3 req/s|p50 305 ms · p95 335 ms · p99 547 ms|3,039 requests, 0 errors" tabindex="0" aria-label="Rust · Health check, 101.3 req/s, p50 305 ms · p95 335 ms · p99 547 ms, 3,039 requests, 0 errors"><rect class="hit" x="0" y="40" width="630" height="18"/><path class="s-rust" d="M0,42 h468.7 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-468.7 z"/><text class="val win" x="478.7" y="53">101.3<tspan class="win-tag" dx="6">fastest</tspan></text></g></svg></div><div class="row"><div class="rowhead"><div class="rt">Dashboard</div><div class="rd">Two COUNT(*) and the latest 10 orders</div></div><svg viewBox="0 0 630 64" preserveAspectRatio="xMinYMid meet" role="img" aria-label="Dashboard: requests per second"><line class="grid" x1="0.0" x2="0.0" y1="0" y2="64"/><line class="grid" x1="93.3" x2="93.3" y1="0" y2="64"/><line class="grid" x1="186.7" x2="186.7" y1="0" y2="64"/><line class="grid" x1="280.0" x2="280.0" y1="0" y2="64"/><line class="grid" x1="373.3" x2="373.3" y1="0" y2="64"/><line class="grid" x1="466.7" x2="466.7" y1="0" y2="64"/><line class="grid" x1="560.0" x2="560.0" y1="0" y2="64"/><g class="bar" data-tip="PHP · Dashboard|43.1 req/s|p50 718 ms · p95 868 ms · p99 983 ms|1,294 requests, 0 errors" tabindex="0" aria-label="PHP · Dashboard, 43.1 req/s, p50 718 ms · p95 868 ms · p99 983 ms, 1,294 requests, 0 errors"><rect class="hit" x="0" y="4" width="630" height="18"/><path class="s-php" d="M0,6 h197.3 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-197.3 z"/><text class="val" x="207.3" y="17">43.1</text></g><g class="bar" data-tip="Go · Dashboard|46.2 req/s|p50 683 ms · p95 839 ms · p99 1,134 ms|1,385 requests, 0 errors" tabindex="0" aria-label="Go · Dashboard, 46.2 req/s, p50 683 ms · p95 839 ms · p99 1,134 ms, 1,385 requests, 0 errors"><rect class="hit" x="0" y="22" width="630" height="18"/><path class="s-go" d="M0,24 h211.4 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-211.4 z"/><text class="val win" x="221.4" y="35">46.2<tspan class="win-tag" dx="6">fastest</tspan></text></g><g class="bar" data-tip="Rust · Dashboard|40.3 req/s|p50 767 ms · p95 1,054 ms · p99 1,150 ms|1,208 requests, 0 errors" tabindex="0" aria-label="Rust · Dashboard, 40.3 req/s, p50 767 ms · p95 1,054 ms · p99 1,150 ms, 1,208 requests, 0 errors"><rect class="hit" x="0" y="40" width="630" height="18"/><path class="s-rust" d="M0,42 h183.9 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-183.9 z"/><text class="val" x="193.9" y="53">40.3</text></g></svg></div><div class="row"><div class="rowhead"><div class="rt">Products</div><div class="rd">A product page with OFFSET pagination and a count</div></div><svg viewBox="0 0 630 64" preserveAspectRatio="xMinYMid meet" role="img" aria-label="Products: requests per second"><line class="grid" x1="0.0" x2="0.0" y1="0" y2="64"/><line class="grid" x1="93.3" x2="93.3" y1="0" y2="64"/><line class="grid" x1="186.7" x2="186.7" y1="0" y2="64"/><line class="grid" x1="280.0" x2="280.0" y1="0" y2="64"/><line class="grid" x1="373.3" x2="373.3" y1="0" y2="64"/><line class="grid" x1="466.7" x2="466.7" y1="0" y2="64"/><line class="grid" x1="560.0" x2="560.0" y1="0" y2="64"/><g class="bar" data-tip="PHP · Products|34.7 req/s|p50 903 ms · p95 1,064 ms · p99 1,168 ms|1,042 requests, 0 errors" tabindex="0" aria-label="PHP · Products, 34.7 req/s, p50 903 ms · p95 1,064 ms · p99 1,168 ms, 1,042 requests, 0 errors"><rect class="hit" x="0" y="4" width="630" height="18"/><path class="s-php" d="M0,6 h158.1 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-158.1 z"/><text class="val" x="168.1" y="17">34.7</text></g><g class="bar" data-tip="Go · Products|36.3 req/s|p50 855 ms · p95 1,332 ms · p99 1,456 ms|1,090 requests, 0 errors" tabindex="0" aria-label="Go · Products, 36.3 req/s, p50 855 ms · p95 1,332 ms · p99 1,456 ms, 1,090 requests, 0 errors"><rect class="hit" x="0" y="22" width="630" height="18"/><path class="s-go" d="M0,24 h165.5 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-165.5 z"/><text class="val win" x="175.5" y="35">36.3<tspan class="win-tag" dx="6">fastest</tspan></text></g><g class="bar" data-tip="Rust · Products|30.3 req/s|p50 989 ms · p95 1,665 ms · p99 2,191 ms|910 requests, 0 errors" tabindex="0" aria-label="Rust · Products, 30.3 req/s, p50 989 ms · p95 1,665 ms · p99 2,191 ms, 910 requests, 0 errors"><rect class="hit" x="0" y="40" width="630" height="18"/><path class="s-rust" d="M0,42 h137.5 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-137.5 z"/><text class="val" x="147.5" y="53">30.3</text></g></svg></div><div class="row"><div class="rowhead"><div class="rt">Search</div><div class="rd">Product name prefix search</div></div><svg viewBox="0 0 630 64" preserveAspectRatio="xMinYMid meet" role="img" aria-label="Search: requests per second"><line class="grid" x1="0.0" x2="0.0" y1="0" y2="64"/><line class="grid" x1="93.3" x2="93.3" y1="0" y2="64"/><line class="grid" x1="186.7" x2="186.7" y1="0" y2="64"/><line class="grid" x1="280.0" x2="280.0" y1="0" y2="64"/><line class="grid" x1="373.3" x2="373.3" y1="0" y2="64"/><line class="grid" x1="466.7" x2="466.7" y1="0" y2="64"/><line class="grid" x1="560.0" x2="560.0" y1="0" y2="64"/><g class="bar" data-tip="PHP · Search|84.5 req/s|p50 349 ms · p95 455 ms · p99 1,246 ms|2,535 requests, 0 errors" tabindex="0" aria-label="PHP · Search, 84.5 req/s, p50 349 ms · p95 455 ms · p99 1,246 ms, 2,535 requests, 0 errors"><rect class="hit" x="0" y="4" width="630" height="18"/><path class="s-php" d="M0,6 h390.3 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-390.3 z"/><text class="val" x="400.3" y="17">84.5</text></g><g class="bar" data-tip="Go · Search|99.1 req/s|p50 315 ms · p95 348 ms · p99 535 ms|2,974 requests, 0 errors" tabindex="0" aria-label="Go · Search, 99.1 req/s, p50 315 ms · p95 348 ms · p99 535 ms, 2,974 requests, 0 errors"><rect class="hit" x="0" y="22" width="630" height="18"/><path class="s-go" d="M0,24 h458.6 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-458.6 z"/><text class="val win" x="468.6" y="35">99.1<tspan class="win-tag" dx="6">fastest</tspan></text></g><g class="bar" data-tip="Rust · Search|96.4 req/s|p50 322 ms · p95 361 ms · p99 611 ms|2,891 requests, 0 errors" tabindex="0" aria-label="Rust · Search, 96.4 req/s, p50 322 ms · p95 361 ms · p99 611 ms, 2,891 requests, 0 errors"><rect class="hit" x="0" y="40" width="630" height="18"/><path class="s-rust" d="M0,42 h445.7 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-445.7 z"/><text class="val" x="455.7" y="53">96.4</text></g></svg></div><div class="row"><div class="rowhead"><div class="rt">Order (Inertia)</div><div class="rd">One order with its customer and items, as Inertia JSON</div></div><svg viewBox="0 0 630 64" preserveAspectRatio="xMinYMid meet" role="img" aria-label="Order (Inertia): requests per second"><line class="grid" x1="0.0" x2="0.0" y1="0" y2="64"/><line class="grid" x1="93.3" x2="93.3" y1="0" y2="64"/><line class="grid" x1="186.7" x2="186.7" y1="0" y2="64"/><line class="grid" x1="280.0" x2="280.0" y1="0" y2="64"/><line class="grid" x1="373.3" x2="373.3" y1="0" y2="64"/><line class="grid" x1="466.7" x2="466.7" y1="0" y2="64"/><line class="grid" x1="560.0" x2="560.0" y1="0" y2="64"/><g class="bar" data-tip="PHP · Order (Inertia)|78.3 req/s|p50 361 ms · p95 647 ms · p99 1,591 ms|2,348 requests, 0 errors" tabindex="0" aria-label="PHP · Order (Inertia), 78.3 req/s, p50 361 ms · p95 647 ms · p99 1,591 ms, 2,348 requests, 0 errors"><rect class="hit" x="0" y="4" width="630" height="18"/><path class="s-php" d="M0,6 h361.2 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-361.2 z"/><text class="val" x="371.2" y="17">78.3</text></g><g class="bar" data-tip="Go · Order (Inertia)|101.2 req/s|p50 307 ms · p95 334 ms · p99 524 ms|3,037 requests, 0 errors" tabindex="0" aria-label="Go · Order (Inertia), 101.2 req/s, p50 307 ms · p95 334 ms · p99 524 ms, 3,037 requests, 0 errors"><rect class="hit" x="0" y="22" width="630" height="18"/><path class="s-go" d="M0,24 h468.4 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-468.4 z"/><text class="val win" x="478.4" y="35">101.2<tspan class="win-tag" dx="6">fastest</tspan></text></g><g class="bar" data-tip="Rust · Order (Inertia)|98.6 req/s|p50 313 ms · p95 360 ms · p99 631 ms|2,957 requests, 0 errors" tabindex="0" aria-label="Rust · Order (Inertia), 98.6 req/s, p50 313 ms · p95 360 ms · p99 631 ms, 2,957 requests, 0 errors"><rect class="hit" x="0" y="40" width="630" height="18"/><path class="s-rust" d="M0,42 h455.9 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-455.9 z"/><text class="val" x="465.9" y="53">98.6</text></g></svg></div><div class="row"><div class="rowhead"><div class="rt">Order (HTML)</div><div class="rd">The full HTML first visit of an order page</div></div><svg viewBox="0 0 630 64" preserveAspectRatio="xMinYMid meet" role="img" aria-label="Order (HTML): requests per second"><line class="grid" x1="0.0" x2="0.0" y1="0" y2="64"/><line class="grid" x1="93.3" x2="93.3" y1="0" y2="64"/><line class="grid" x1="186.7" x2="186.7" y1="0" y2="64"/><line class="grid" x1="280.0" x2="280.0" y1="0" y2="64"/><line class="grid" x1="373.3" x2="373.3" y1="0" y2="64"/><line class="grid" x1="466.7" x2="466.7" y1="0" y2="64"/><line class="grid" x1="560.0" x2="560.0" y1="0" y2="64"/><g class="bar" data-tip="PHP · Order (HTML)|84.1 req/s|p50 355 ms · p95 415 ms · p99 912 ms|2,524 requests, 0 errors" tabindex="0" aria-label="PHP · Order (HTML), 84.1 req/s, p50 355 ms · p95 415 ms · p99 912 ms, 2,524 requests, 0 errors"><rect class="hit" x="0" y="4" width="630" height="18"/><path class="s-php" d="M0,6 h388.6 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-388.6 z"/><text class="val" x="398.6" y="17">84.1</text></g><g class="bar" data-tip="Go · Order (HTML)|95.3 req/s|p50 333 ms · p95 364 ms · p99 500 ms|2,858 requests, 0 errors" tabindex="0" aria-label="Go · Order (HTML), 95.3 req/s, p50 333 ms · p95 364 ms · p99 500 ms, 2,858 requests, 0 errors"><rect class="hit" x="0" y="22" width="630" height="18"/><path class="s-go" d="M0,24 h440.6 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-440.6 z"/><text class="val" x="450.6" y="35">95.3</text></g><g class="bar" data-tip="Rust · Order (HTML)|101.2 req/s|p50 311 ms · p95 336 ms · p99 520 ms|3,035 requests, 0 errors" tabindex="0" aria-label="Rust · Order (HTML), 101.2 req/s, p50 311 ms · p95 336 ms · p99 520 ms, 3,035 requests, 0 errors"><rect class="hit" x="0" y="40" width="630" height="18"/><path class="s-rust" d="M0,42 h468.1 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-468.1 z"/><text class="val win" x="478.1" y="53">101.2<tspan class="win-tag" dx="6">fastest</tspan></text></g></svg></div><div class="row"><div class="rowhead"><div class="rt">Sales report</div><div class="rd">Revenue per day over 7–90 days (GROUP BY)</div></div><svg viewBox="0 0 630 64" preserveAspectRatio="xMinYMid meet" role="img" aria-label="Sales report: requests per second"><line class="grid" x1="0.0" x2="0.0" y1="0" y2="64"/><line class="grid" x1="93.3" x2="93.3" y1="0" y2="64"/><line class="grid" x1="186.7" x2="186.7" y1="0" y2="64"/><line class="grid" x1="280.0" x2="280.0" y1="0" y2="64"/><line class="grid" x1="373.3" x2="373.3" y1="0" y2="64"/><line class="grid" x1="466.7" x2="466.7" y1="0" y2="64"/><line class="grid" x1="560.0" x2="560.0" y1="0" y2="64"/><g class="bar" data-tip="PHP · Sales report|9.1 req/s|p50 3,348 ms · p95 4,321 ms · p99 4,522 ms|274 requests, 0 errors" tabindex="0" aria-label="PHP · Sales report, 9.1 req/s, p50 3,348 ms · p95 4,321 ms · p99 4,522 ms, 274 requests, 0 errors"><rect class="hit" x="0" y="4" width="630" height="18"/><path class="s-php" d="M0,6 h38.6 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-38.6 z"/><text class="val" x="48.6" y="17">9.1</text></g><g class="bar" data-tip="Go · Sales report|8.7 req/s|p50 2,629 ms · p95 6,747 ms · p99 8,671 ms|262 requests, 0 errors" tabindex="0" aria-label="Go · Sales report, 8.7 req/s, p50 2,629 ms · p95 6,747 ms · p99 8,671 ms, 262 requests, 0 errors"><rect class="hit" x="0" y="22" width="630" height="18"/><path class="s-go" d="M0,24 h36.8 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-36.8 z"/><text class="val" x="46.8" y="35">8.7</text></g><g class="bar" data-tip="Rust · Sales report|10.3 req/s|p50 2,413 ms · p95 5,496 ms · p99 5,836 ms|308 requests, 0 errors" tabindex="0" aria-label="Rust · Sales report, 10.3 req/s, p50 2,413 ms · p95 5,496 ms · p99 5,836 ms, 308 requests, 0 errors"><rect class="hit" x="0" y="40" width="630" height="18"/><path class="s-rust" d="M0,42 h43.9 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-43.9 z"/><text class="val win" x="53.9" y="53">10.3<tspan class="win-tag" dx="6">fastest</tspan></text></g></svg></div><div class="row"><div class="rowhead"><div class="rt">Customer API</div><div class="rd">JSON: order count and lifetime value</div></div><svg viewBox="0 0 630 64" preserveAspectRatio="xMinYMid meet" role="img" aria-label="Customer API: requests per second"><line class="grid" x1="0.0" x2="0.0" y1="0" y2="64"/><line class="grid" x1="93.3" x2="93.3" y1="0" y2="64"/><line class="grid" x1="186.7" x2="186.7" y1="0" y2="64"/><line class="grid" x1="280.0" x2="280.0" y1="0" y2="64"/><line class="grid" x1="373.3" x2="373.3" y1="0" y2="64"/><line class="grid" x1="466.7" x2="466.7" y1="0" y2="64"/><line class="grid" x1="560.0" x2="560.0" y1="0" y2="64"/><g class="bar" data-tip="PHP · Customer API|96.8 req/s|p50 322 ms · p95 352 ms · p99 675 ms|2,904 requests, 0 errors" tabindex="0" aria-label="PHP · Customer API, 96.8 req/s, p50 322 ms · p95 352 ms · p99 675 ms, 2,904 requests, 0 errors"><rect class="hit" x="0" y="4" width="630" height="18"/><path class="s-php" d="M0,6 h447.7 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-447.7 z"/><text class="val" x="457.7" y="17">96.8</text></g><g class="bar" data-tip="Go · Customer API|93.9 req/s|p50 332 ms · p95 364 ms · p99 642 ms|2,816 requests, 0 errors" tabindex="0" aria-label="Go · Customer API, 93.9 req/s, p50 332 ms · p95 364 ms · p99 642 ms, 2,816 requests, 0 errors"><rect class="hit" x="0" y="22" width="630" height="18"/><path class="s-go" d="M0,24 h434.0 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-434.0 z"/><text class="val" x="444.0" y="35">93.9</text></g><g class="bar" data-tip="Rust · Customer API|98.5 req/s|p50 316 ms · p95 344 ms · p99 573 ms|2,956 requests, 0 errors" tabindex="0" aria-label="Rust · Customer API, 98.5 req/s, p50 316 ms · p95 344 ms · p99 573 ms, 2,956 requests, 0 errors"><rect class="hit" x="0" y="40" width="630" height="18"/><path class="s-rust" d="M0,42 h455.8 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-455.8 z"/><text class="val win" x="465.8" y="53">98.5<tspan class="win-tag" dx="6">fastest</tspan></text></g></svg></div><div class="row"><div class="rowhead"><div class="rt">Create order</div><div class="rd">JSON POST: an order with 1–5 items in a transaction</div></div><svg viewBox="0 0 630 64" preserveAspectRatio="xMinYMid meet" role="img" aria-label="Create order: requests per second"><line class="grid" x1="0.0" x2="0.0" y1="0" y2="64"/><line class="grid" x1="93.3" x2="93.3" y1="0" y2="64"/><line class="grid" x1="186.7" x2="186.7" y1="0" y2="64"/><line class="grid" x1="280.0" x2="280.0" y1="0" y2="64"/><line class="grid" x1="373.3" x2="373.3" y1="0" y2="64"/><line class="grid" x1="466.7" x2="466.7" y1="0" y2="64"/><line class="grid" x1="560.0" x2="560.0" y1="0" y2="64"/><g class="bar" data-tip="PHP · Create order|84.7 req/s|p50 368 ms · p95 412 ms · p99 624 ms|2,541 requests, 0 errors" tabindex="0" aria-label="PHP · Create order, 84.7 req/s, p50 368 ms · p95 412 ms · p99 624 ms, 2,541 requests, 0 errors"><rect class="hit" x="0" y="4" width="630" height="18"/><path class="s-php" d="M0,6 h391.2 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-391.2 z"/><text class="val" x="401.2" y="17">84.7</text></g><g class="bar" data-tip="Go · Create order|91.8 req/s|p50 340 ms · p95 382 ms · p99 584 ms|2,754 requests, 0 errors" tabindex="0" aria-label="Go · Create order, 91.8 req/s, p50 340 ms · p95 382 ms · p99 584 ms, 2,754 requests, 0 errors"><rect class="hit" x="0" y="22" width="630" height="18"/><path class="s-go" d="M0,24 h424.4 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-424.4 z"/><text class="val" x="434.4" y="35">91.8</text></g><g class="bar" data-tip="Rust · Create order|100.5 req/s|p50 312 ms · p95 344 ms · p99 543 ms|3,016 requests, 0 errors" tabindex="0" aria-label="Rust · Create order, 100.5 req/s, p50 312 ms · p95 344 ms · p99 543 ms, 3,016 requests, 0 errors"><rect class="hit" x="0" y="40" width="630" height="18"/><path class="s-rust" d="M0,42 h465.1 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-465.1 z"/><text class="val win" x="475.1" y="53">100.5<tspan class="win-tag" dx="6">fastest</tspan></text></g></svg></div><div class="row"><div class="rowhead"><div class="rt">Mixed</div><div class="rd">A weighted mix of all of the above</div></div><svg viewBox="0 0 630 64" preserveAspectRatio="xMinYMid meet" role="img" aria-label="Mixed: requests per second"><line class="grid" x1="0.0" x2="0.0" y1="0" y2="64"/><line class="grid" x1="93.3" x2="93.3" y1="0" y2="64"/><line class="grid" x1="186.7" x2="186.7" y1="0" y2="64"/><line class="grid" x1="280.0" x2="280.0" y1="0" y2="64"/><line class="grid" x1="373.3" x2="373.3" y1="0" y2="64"/><line class="grid" x1="466.7" x2="466.7" y1="0" y2="64"/><line class="grid" x1="560.0" x2="560.0" y1="0" y2="64"/><g class="bar" data-tip="PHP · Mixed|63.2 req/s|p50 466 ms · p95 784 ms · p99 1,317 ms|1,895 requests, 0 errors" tabindex="0" aria-label="PHP · Mixed, 63.2 req/s, p50 466 ms · p95 784 ms · p99 1,317 ms, 1,895 requests, 0 errors"><rect class="hit" x="0" y="4" width="630" height="18"/><path class="s-php" d="M0,6 h290.8 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-290.8 z"/><text class="val" x="300.8" y="17">63.2</text></g><g class="bar" data-tip="Go · Mixed|67.5 req/s|p50 336 ms · p95 890 ms · p99 2,489 ms|2,025 requests, 0 errors" tabindex="0" aria-label="Go · Mixed, 67.5 req/s, p50 336 ms · p95 890 ms · p99 2,489 ms, 2,025 requests, 0 errors"><rect class="hit" x="0" y="22" width="630" height="18"/><path class="s-go" d="M0,24 h311.0 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-311.0 z"/><text class="val" x="321.0" y="35">67.5</text></g><g class="bar" data-tip="Rust · Mixed|82.0 req/s|p50 324 ms · p95 632 ms · p99 1,202 ms|2,461 requests, 0 errors" tabindex="0" aria-label="Rust · Mixed, 82.0 req/s, p50 324 ms · p95 632 ms · p99 1,202 ms, 2,461 requests, 0 errors"><rect class="hit" x="0" y="40" width="630" height="18"/><path class="s-rust" d="M0,42 h378.8 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-378.8 z"/><text class="val win" x="388.8" y="53">82.0<tspan class="win-tag" dx="6">fastest</tspan></text></g></svg></div>
+      <div class="axis"><div></div><div><div class="ticks"><span style="left:0.00%">0</span><span style="left:14.81%">20</span><span style="left:29.63%">40</span><span style="left:44.44%">60</span><span style="left:59.26%">80</span><span style="left:74.07%">100</span><span style="left:88.89%">120</span></div><div class="axis-label">requests per second</div></div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>The numbers</h2>
+    <p class="sub">Every scenario ran for 30 s with 32 concurrent clients. Best value in bold.
+    65,368 requests in total, 0 errors.</p>
+    <div class="tables">
+      <div class="card"><table><caption>Throughput <span class="unit">requests / s</span></caption><thead><tr><th></th><th class="num"><span class="sw s-php"></span>PHP</th><th class="num"><span class="sw s-go"></span>Go</th><th class="num"><span class="sw s-rust"></span>Rust</th></tr></thead><tbody><tr><th scope=row>Health check</th><td class="num">99.7</td><td class="num">101.3</td><td class="num best">101.3</td></tr><tr><th scope=row>Dashboard</th><td class="num">43.1</td><td class="num best">46.2</td><td class="num">40.3</td></tr><tr><th scope=row>Products</th><td class="num">34.7</td><td class="num best">36.3</td><td class="num">30.3</td></tr><tr><th scope=row>Search</th><td class="num">84.5</td><td class="num best">99.1</td><td class="num">96.4</td></tr><tr><th scope=row>Order (Inertia)</th><td class="num">78.3</td><td class="num best">101.2</td><td class="num">98.6</td></tr><tr><th scope=row>Order (HTML)</th><td class="num">84.1</td><td class="num">95.3</td><td class="num best">101.2</td></tr><tr><th scope=row>Sales report</th><td class="num">9.1</td><td class="num">8.7</td><td class="num best">10.3</td></tr><tr><th scope=row>Customer API</th><td class="num">96.8</td><td class="num">93.9</td><td class="num best">98.5</td></tr><tr><th scope=row>Create order</th><td class="num">84.7</td><td class="num">91.8</td><td class="num best">100.5</td></tr><tr><th scope=row>Mixed</th><td class="num">63.2</td><td class="num">67.5</td><td class="num best">82.0</td></tr></tbody></table></div>
+      <div class="card"><table><caption>Median latency (p50) <span class="unit">ms</span></caption><thead><tr><th></th><th class="num"><span class="sw s-php"></span>PHP</th><th class="num"><span class="sw s-go"></span>Go</th><th class="num"><span class="sw s-rust"></span>Rust</th></tr></thead><tbody><tr><th scope=row>Health check</th><td class="num">308</td><td class="num best">304</td><td class="num">305</td></tr><tr><th scope=row>Dashboard</th><td class="num">718</td><td class="num best">683</td><td class="num">767</td></tr><tr><th scope=row>Products</th><td class="num">903</td><td class="num best">855</td><td class="num">989</td></tr><tr><th scope=row>Search</th><td class="num">349</td><td class="num best">315</td><td class="num">322</td></tr><tr><th scope=row>Order (Inertia)</th><td class="num">361</td><td class="num best">307</td><td class="num">313</td></tr><tr><th scope=row>Order (HTML)</th><td class="num">355</td><td class="num">333</td><td class="num best">311</td></tr><tr><th scope=row>Sales report</th><td class="num">3,348</td><td class="num">2,629</td><td class="num best">2,413</td></tr><tr><th scope=row>Customer API</th><td class="num">322</td><td class="num">332</td><td class="num best">316</td></tr><tr><th scope=row>Create order</th><td class="num">368</td><td class="num">340</td><td class="num best">312</td></tr><tr><th scope=row>Mixed</th><td class="num">466</td><td class="num">336</td><td class="num best">324</td></tr></tbody></table></div>
+      <div class="card"><table><caption>p95 latency <span class="unit">ms</span></caption><thead><tr><th></th><th class="num"><span class="sw s-php"></span>PHP</th><th class="num"><span class="sw s-go"></span>Go</th><th class="num"><span class="sw s-rust"></span>Rust</th></tr></thead><tbody><tr><th scope=row>Health check</th><td class="num">337</td><td class="num">338</td><td class="num best">335</td></tr><tr><th scope=row>Dashboard</th><td class="num">868</td><td class="num best">839</td><td class="num">1,054</td></tr><tr><th scope=row>Products</th><td class="num best">1,064</td><td class="num">1,332</td><td class="num">1,665</td></tr><tr><th scope=row>Search</th><td class="num">455</td><td class="num best">348</td><td class="num">361</td></tr><tr><th scope=row>Order (Inertia)</th><td class="num">647</td><td class="num best">334</td><td class="num">360</td></tr><tr><th scope=row>Order (HTML)</th><td class="num">415</td><td class="num">364</td><td class="num best">336</td></tr><tr><th scope=row>Sales report</th><td class="num best">4,321</td><td class="num">6,747</td><td class="num">5,496</td></tr><tr><th scope=row>Customer API</th><td class="num">352</td><td class="num">364</td><td class="num best">344</td></tr><tr><th scope=row>Create order</th><td class="num">412</td><td class="num">382</td><td class="num best">344</td></tr><tr><th scope=row>Mixed</th><td class="num">784</td><td class="num">890</td><td class="num best">632</td></tr></tbody></table></div>
+      <div class="card"><table><caption>p99 latency <span class="unit">ms</span></caption><thead><tr><th></th><th class="num"><span class="sw s-php"></span>PHP</th><th class="num"><span class="sw s-go"></span>Go</th><th class="num"><span class="sw s-rust"></span>Rust</th></tr></thead><tbody><tr><th scope=row>Health check</th><td class="num">614</td><td class="num">673</td><td class="num best">547</td></tr><tr><th scope=row>Dashboard</th><td class="num best">983</td><td class="num">1,134</td><td class="num">1,150</td></tr><tr><th scope=row>Products</th><td class="num best">1,168</td><td class="num">1,456</td><td class="num">2,191</td></tr><tr><th scope=row>Search</th><td class="num">1,246</td><td class="num best">535</td><td class="num">611</td></tr><tr><th scope=row>Order (Inertia)</th><td class="num">1,591</td><td class="num best">524</td><td class="num">631</td></tr><tr><th scope=row>Order (HTML)</th><td class="num">912</td><td class="num best">500</td><td class="num">520</td></tr><tr><th scope=row>Sales report</th><td class="num best">4,522</td><td class="num">8,671</td><td class="num">5,836</td></tr><tr><th scope=row>Customer API</th><td class="num">675</td><td class="num">642</td><td class="num best">573</td></tr><tr><th scope=row>Create order</th><td class="num">624</td><td class="num">584</td><td class="num best">543</td></tr><tr><th scope=row>Mixed</th><td class="num">1,317</td><td class="num">2,489</td><td class="num best">1,202</td></tr></tbody></table></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Setup</h2>
+    <p class="sub">What a user far from the server would see, not each framework's raw speed.</p>
+    <div class="facts">
+      <div class="fact"><b>Server</b><span>AWS t3.xlarge (4 vCPU Intel, 16 GB RAM, burstable), us-east-1, Ubuntu 26.04</span></div>
+      <div class="fact"><b>Database</b><span>MySQL 8.4 on the same server, default settings; 1M orders, 4M order items</span></div>
+      <div class="fact"><b>Serving</b><span>Nginx; PHP-FPM with the deploy tool's default pool; Go and Rust binaries behind Nginx; HTTPS via Cloudflare</span></div>
+      <div class="fact"><b>Load</b><span>One app at a time, from a laptop in Sri Lanka (~300 ms round trip), 32 clients, 15 s warm-up</span></div>
+    </div>
+  </section>
+
+  <section class="notes">
+    <h2>How to read this</h2>
+    <p><b>One app at a time.</b> The apps were load tested one after another, never at the same time, so each had the server and the database to itself.</p>
+    <p><b>The data is reset before every app.</b> A snapshot is restored into the live tables, and all three apps are checked to
+    return identical data before the load starts.</p>
+    <p><b>The server ran only these three apps.</b> It is a burstable instance; the run took about 40 minutes. Differences of a few percent are noise: this is one run, over the internet.</p>
+    <p><b>To compare the frameworks themselves,</b> run the load tester on the server, or next to it, against each app's local port.</p>
+  </section>
+
+  <footer>Code, load tester and raw results: <a href="https://github.com/irfanm96/laravel-php-go-rust-bench">github.com/irfanm96/laravel-php-go-rust-bench</a></footer>
+</div>
+<div id="tip" role="tooltip"></div>
+<script>
+(() => {
+  const tip = document.getElementById('tip');
+  const show = (el, x, y) => {
+    const [title, big, lat, n] = el.dataset.tip.split('|');
+    tip.innerHTML = '<b>' + title + '</b><div class="big">' + big + '</div><div>' + lat + '</div><div class="muted">' + n + '</div>';
+    const r = tip.getBoundingClientRect();
+    tip.style.left = Math.min(x + 14, innerWidth - r.width - 8) + 'px';
+    tip.style.top = Math.max(8, y - r.height - 12) + 'px';
+    tip.style.opacity = 1;
+  };
+  document.querySelectorAll('.bar').forEach(el => {
+    el.addEventListener('mousemove', ev => show(el, ev.clientX, ev.clientY));
+    el.addEventListener('mouseleave', () => tip.style.opacity = 0);
+    el.addEventListener('focus', () => { const r = el.getBoundingClientRect(); show(el, r.left + r.width / 2, r.top); });
+    el.addEventListener('blur', () => tip.style.opacity = 0);
+  });
+})();
+</script>
+</body>
+</html>

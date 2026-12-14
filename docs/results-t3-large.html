@@ -118,7 +118,8 @@ footer a { color: inherit; }
   <h1>The same Laravel app on PHP, Go and Rust</h1>
   <p class="lede">One shop app built three times, sharing one React + Inertia frontend and one MySQL database with a million orders,
   load tested one at a time on a 2 vCPU / 8 GB server (AWS t3.large) over the internet.
-  The same test on a 2 vCPU / 2 GB t3.small: <a href="results.html">results.html</a>; on a 1 vCPU / 4 GB m8g.medium: <a href="results-m8g-medium.html">results-m8g-medium.html</a>.</p>
+  The same test on a 2 vCPU / 2 GB t3.small: <a href="results.html">results.html</a>; on a 1 vCPU / 4 GB m8g.medium: <a href="results-m8g-medium.html">results-m8g-medium.html</a>;
+  on a 4 vCPU / 16 GB t3.xlarge: <a href="results-t3-xlarge.html">results-t3-xlarge.html</a>.</p>
 
   <div class="tiles"><div class="tile"><div class="tile-k"><span class="sw s-php"></span>PHP</div><div class="tile-v">1.00<span>×</span></div><div class="tile-w">Fastest in 0 of 10 scenarios</div><div class="tile-s">Laravel 13 · PHP 8.5 · PHP-FPM</div></div><div class="tile"><div class="tile-k"><span class="sw s-go"></span>Go</div><div class="tile-v">1.06<span>×</span></div><div class="tile-w">Fastest in 4 of 10 scenarios</div><div class="tile-s">Laravel for Go 0.3 · Go 1.27</div></div><div class="tile win w-rust"><div class="tile-k"><span class="sw s-rust"></span>Rust<span class="badge">Fastest overall</span></div><div class="tile-v">1.08<span>×</span></div><div class="tile-w">Fastest in 6 of 10 scenarios</div><div class="tile-s">Laravel for Rust 0.3 · Rust 1.99</div></div></div>
   <div class="tiles-note">Overall throughput relative to PHP: geometric mean of requests per second over the 10 scenarios. Higher is faster.
@@ -133,8 +134,8 @@ footer a { color: inherit; }
         32 clients, each waiting about 300 ms for the round trip. All three apps hit that same limit.</li>
       <li><b>The database set the heavy pages.</b> The dashboard, products and sales pages count or group a million orders on every
         request and took 1.2–6 s in every language, about the same as on the t3.small. Four times the memory and the same two
-        cores didn't help: each of those requests is one MySQL query running on one core. The 1 vCPU Graviton4 m8g.medium was
-        30–50% faster on these pages than either t3.</li>
+        vCPUs didn't help: these pages are limited by CPU, not memory. (A t3's 2 vCPUs are two threads of one physical core;
+        the 1 vCPU Graviton4 m8g.medium, a full core, was 30–50% faster on these pages, and the 4 vCPU t3.xlarge about 40–90% faster.)</li>
       <li><b>PHP's only real disadvantage was a setting.</b> Its median latencies matched Go and Rust. Its slowest requests grew
         where all its PHP-FPM workers were busy. That shows most in the mixed workload, where PHP's median was 791 ms against
         about 370–390 ms for Go and Rust; Go and Rust serve everything from one process.</li>
